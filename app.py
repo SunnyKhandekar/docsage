@@ -14,7 +14,7 @@ os.environ["TRANSFORMERS_NO_TORCHVISION"] = "1"
 import hashlib
 import logging
 import time
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Tuple
 
 import streamlit as st
 from dotenv import load_dotenv
@@ -30,13 +30,12 @@ if not os.environ.get("GROQ_API_KEY"):
 
 from src.generation.generate import REFUSAL_PHRASE, generate_answer
 from src.ingestion.session_doc import (
-    MAX_PDF_BYTES,
-    MAX_PDF_PAGES,
     SessionDocIndex,
     build_multi_session_index,
     search_session_index,
 )
 from src.retrieval.search import search_documents
+from src.ui.pdf_popover import render_pdf_popover_bar
 from src.ui.theme import apply_theme, render_theme_toggle
 
 logging.basicConfig(level=logging.WARNING)
@@ -81,6 +80,37 @@ def _retrieve_chunks(
     return search_documents(query, top_k=top_k)
 
 
+def _ingest_pdf_batch(file_tuples: List[Tuple[bytes, str]]) -> Optional[str]:
+    digest = hashlib.sha256()
+    for raw_bytes, fname in file_tuples:
+        digest.update(fname.encode("utf-8"))
+        digest.update(b"\x00")
+        digest.update(raw_bytes)
+        digest.update(b"\x01")
+    batch_hash = digest.hexdigest()
+
+    if st.session_state.get("uploaded_pdf_hash") == batch_hash and st.session_state.get("session_doc") is not None:
+        return None
+
+    try:
+        with st.spinner("Indexing uploaded PDF(s) in memory..."):
+            idx = build_multi_session_index(file_tuples)
+        st.session_state["session_doc"] = idx
+        st.session_state["uploaded_pdf_hash"] = batch_hash
+        st.session_state["messages"] = []
+        return None
+    except ValueError as exc:
+        return str(exc)
+
+
+def _reset_to_aws_docs() -> None:
+    st.session_state.pop("session_doc", None)
+    st.session_state.pop("uploaded_pdf_hash", None)
+    st.session_state["uploader_version"] += 1
+    st.session_state["messages"] = []
+    st.rerun()
+
+
 # ---------------------------------------------------------------------------
 # Sidebar
 # ---------------------------------------------------------------------------
@@ -116,72 +146,24 @@ with st.sidebar:
     )
 
 # ---------------------------------------------------------------------------
-# Main Header: Title on left, Theme Toggle + PDF Uploader on top right
+# Main Header: Title on left, Theme Toggle on top right
 # ---------------------------------------------------------------------------
-header_left, header_right = st.columns([4.6, 3.4], gap="medium")
 active_session_doc: SessionDocIndex | None = st.session_state.get("session_doc")
+header_left, header_right = st.columns([6.0, 2.0], gap="medium", vertical_alignment="center")
 
 with header_left:
     st.markdown("## 📚 DocSage")
     if active_session_doc is not None:
         st.caption(
-            f"Scoped strictly to **{active_session_doc.label}**. "
+            f"Scoped strictly to **{active_session_doc.label}** "
+            f"({active_session_doc.total_pages}p, {len(active_session_doc.chunks)} chunks). "
             "Answers only from these uploaded files and refuses outside topics."
         )
     else:
         st.caption("Ask questions about AWS documentation. Sources and page numbers included.")
 
 with header_right:
-    _, toggle_col = st.columns([1.4, 1.0])
-    with toggle_col:
-        render_theme_toggle()
-
-    with st.expander("🧪 Try Your Own PDFs", expanded=active_session_doc is not None):
-        st.caption(
-            "Hiring or testing? Upload PDF(s) "
-            f"(≤ {MAX_PDF_PAGES} pages & ≤ {MAX_PDF_BYTES // (1024 * 1024)} MB each) "
-            "to test strict grounding & citations."
-        )
-        uploader_key = f"recruiter_pdf_uploader_{st.session_state['uploader_version']}"
-        uploaded_pdfs = st.file_uploader(
-            "Select PDF file(s)",
-            type=["pdf"],
-            accept_multiple_files=True,
-            key=uploader_key,
-        )
-
-        if uploaded_pdfs:
-            file_tuples = [(f.getvalue(), f.name) for f in uploaded_pdfs]
-            digest = hashlib.sha256()
-            for raw_bytes, fname in file_tuples:
-                digest.update(fname.encode("utf-8"))
-                digest.update(b"\x00")
-                digest.update(raw_bytes)
-                digest.update(b"\x01")
-            batch_hash = digest.hexdigest()
-
-            if st.session_state.get("uploaded_pdf_hash") != batch_hash:
-                try:
-                    with st.spinner("Indexing uploaded PDF(s) in memory..."):
-                        idx = build_multi_session_index(file_tuples)
-                    st.session_state["session_doc"] = idx
-                    st.session_state["uploaded_pdf_hash"] = batch_hash
-                    st.session_state["messages"] = []
-                    st.success(
-                        f"Scoped to {idx.label} ({idx.total_pages}p, {len(idx.chunks)} chunks)"
-                    )
-                except ValueError as exc:
-                    st.error(str(exc))
-
-        active_session_doc = st.session_state.get("session_doc")
-        if active_session_doc is not None:
-            st.caption(f"Active scope: **{active_session_doc.label}** only")
-            if st.button("Reset to default AWS docs", use_container_width=True):
-                st.session_state.pop("session_doc", None)
-                st.session_state.pop("uploaded_pdf_hash", None)
-                st.session_state["uploader_version"] += 1
-                st.session_state["messages"] = []
-                st.rerun()
+    render_theme_toggle()
 
 # ---------------------------------------------------------------------------
 # Chat interface
@@ -203,6 +185,14 @@ for msg in st.session_state.messages:
             st.caption(f"⏱ {msg['latency_ms']:.0f} ms")
 
 active_doc_for_input: SessionDocIndex | None = st.session_state.get("session_doc")
+
+render_pdf_popover_bar(
+    on_ingest=_ingest_pdf_batch,
+    on_reset=_reset_to_aws_docs,
+    active_label=active_doc_for_input.label if active_doc_for_input is not None else None,
+    key_prefix=f"chat_pdf_popover_{st.session_state['uploader_version']}",
+)
+
 input_placeholder = (
     f"Ask something from {active_doc_for_input.label}..."
     if active_doc_for_input is not None

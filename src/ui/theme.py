@@ -31,6 +31,12 @@ LIGHT_CSS = """
     [data-testid="stChatInput"] button {
         color: #0F172A !important;
     }
+    [data-testid="stPopover"] > button,
+    [data-testid="stPopoverBody"] {
+        background-color: #FFFFFF !important;
+        color: #0F172A !important;
+        border-color: #CBD5E1 !important;
+    }
     [data-testid="stFileUploaderDropzone"] {
         background-color: #F1F5F9 !important;
         border: 1px dashed #94A3B8 !important;
@@ -96,6 +102,12 @@ DARK_CSS = """
     }
     [data-testid="stChatInput"] button {
         color: #F8FAFC !important;
+    }
+    [data-testid="stPopover"] > button,
+    [data-testid="stPopoverBody"] {
+        background-color: #161B22 !important;
+        color: #F8FAFC !important;
+        border-color: #484F58 !important;
     }
     [data-testid="stFileUploaderDropzone"] {
         background-color: #161B22 !important;
