@@ -51,10 +51,18 @@ def query_dense(query: str, top_k: int = 10) -> list[dict]:
         return []
     hits = []
     for i in range(len(results["ids"][0])):
+        metadata = results["metadatas"][0][i]
+        # Flatten metadata into the top-level dict so dense results have the
+        # exact same shape as sparse (BM25) results -- downstream code
+        # (rerank, generate, mcp_server, api) reads source_doc/page_number/
+        # chunk_type as top-level keys regardless of which retriever a chunk
+        # came from.
         hits.append({
             "chunk_id": results["ids"][0][i],
             "text": results["documents"][0][i],
-            "metadata": results["metadatas"][0][i],
+            "source_doc": metadata.get("source_doc", ""),
+            "page_number": metadata.get("page_number", 0),
+            "chunk_type": metadata.get("chunk_type", "text"),
             "dense_score": 1 - results["distances"][0][i],
         })
     return hits

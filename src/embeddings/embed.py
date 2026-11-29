@@ -10,6 +10,7 @@ footprint on the same model:
 Check the model's Hugging Face page for the exact quantized file name
 available before using this.
 """
+
 from sentence_transformers import SentenceTransformer
 
 from src.config import EMBEDDING_MODEL, EMBED_BATCH_SIZE

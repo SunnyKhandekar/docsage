@@ -47,7 +47,7 @@ def _format_context(chunks: List[Dict[str, Any]]) -> str:
     parts = []
     for i, chunk in enumerate(chunks, start=1):
         source = chunk.get("source_doc", "unknown")
-        page = chunk.get("page_num", "?")
+        page = chunk.get("page_number", "?")
         text = chunk.get("text", "")
         parts.append(f"[{i}] Source: {source}, page {page}\n{text}")
     return "\n\n---\n\n".join(parts)
@@ -68,7 +68,7 @@ def generate_answer(
         Dict with:
           - "answer": str — the model's response (or the refusal phrase)
           - "refused": bool — True if the model triggered the refusal
-          - "sources": list of {source_doc, page_num} dicts from used chunks
+          - "sources": list of {source_doc, page_number} dicts from used chunks
     """
     client = Groq(api_key=GROQ_API_KEY)
 
@@ -100,7 +100,7 @@ Answer (citing sources):"""
     refused = answer.strip() == REFUSAL_PHRASE
 
     sources = [
-        {"source_doc": c.get("source_doc", ""), "page_num": c.get("page_num", 0)}
+        {"source_doc": c.get("source_doc", ""), "page_number": c.get("page_number", 0)}
         for c in context_chunks
     ]
 

@@ -42,7 +42,7 @@ def search_documents(
           - chunk_id: str
           - text: str
           - source_doc: str (filename)
-          - page_num: int
+          - page_number: int
           - chunk_type: "text" | "table" | "image_caption"
           - rrf_score: float
           - rerank_score: float

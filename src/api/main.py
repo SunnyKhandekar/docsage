@@ -64,7 +64,7 @@ class QueryRequest(BaseModel):
 
 class SourceRef(BaseModel):
     source_doc: str
-    page_num: int
+    page_number: int
 
 
 class QueryResponse(BaseModel):

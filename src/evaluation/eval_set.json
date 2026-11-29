@@ -1,47 +1,47 @@
 [
   {
-    "question": "What are the six pillars of the AWS Well-Architected Framework?",
-    "ground_truth": "The six pillars are Operational Excellence, Security, Reliability, Performance Efficiency, Cost Optimization, and Sustainability."
+    "question": "What are the three tiers of a standard multi-tier application architecture?",
+    "ground_truth": "A three-tier application consists of the Presentation tier (user-facing interfaces such as webpages and mobile app UIs), the Logic tier (application functionality, CRUD operations, and data processing), and the Data tier (databases, object stores, caches, and file systems)."
   },
   {
-    "question": "What is the purpose of the AWS Well-Architected Framework?",
-    "ground_truth": "The AWS Well-Architected Framework helps cloud architects build secure, high-performing, resilient, and efficient infrastructure for applications and workloads."
+    "question": "What is the difference between proxy integration and non-proxy integration in Amazon API Gateway?",
+    "ground_truth": "In proxy integration, the entire client HTTPS request is passed as-is to the Lambda handler event parameter and the Lambda output is returned directly to the client. In non-proxy integration, you configure how request parameters, headers, and body are mapped to the Lambda event and how the Lambda output is translated back to the user."
   },
   {
-    "question": "What does the Security pillar of the Well-Architected Framework focus on?",
-    "ground_truth": "The Security pillar focuses on protecting information and systems, including identity and access management, detection controls, infrastructure protection, data protection, and incident response."
+    "question": "How does AWS Lambda connect to private resources like an Amazon RDS instance inside a VPC?",
+    "ground_truth": "When configured to connect to private subnets in an Amazon VPC, AWS Lambda creates an Elastic Network Interface (ENI) for each subnet in the VPC configuration, allowing the Lambda function to access private resources such as Amazon RDS or ElastiCache without exposing them over the public internet."
   },
   {
-    "question": "What is the Reliability pillar concerned with in the AWS Well-Architected Framework?",
-    "ground_truth": "The Reliability pillar focuses on the ability of a workload to perform its intended function correctly and consistently, covering distributed system design, recovery planning, and handling change."
+    "question": "How should sensitive credentials like database passwords or API keys be managed in AWS Lambda?",
+    "ground_truth": "Sensitive credentials should never be stored directly inside Lambda function code; instead, use IAM execution roles for AWS service access and store secrets using encrypted environment variables with AWS KMS or AWS Secrets Manager."
   },
   {
-    "question": "How does the Performance Efficiency pillar define efficient use of resources?",
-    "ground_truth": "The Performance Efficiency pillar focuses on using computing resources efficiently to meet system requirements, and maintaining that efficiency as demand changes and technology evolves."
+    "question": "What are the three general methods to add authorization to an API in Amazon API Gateway?",
+    "ground_truth": "The three authorization methods in Amazon API Gateway are IAM Roles and Policies using AWS Signature Version 4 (SigV4), Amazon Cognito user pools using authentication tokens, and custom Lambda authorizers that validate bearer tokens such as OAuth or SAML."
   },
   {
-    "question": "What does Cost Optimization mean in the context of the AWS Well-Architected Framework?",
-    "ground_truth": "Cost Optimization refers to the ability to run systems to deliver business value at the lowest price point, including understanding spending over time, controlling fund allocation, and selecting the right resource types."
+    "question": "How do stage variables and Lambda aliases simplify API deployment in API Gateway?",
+    "ground_truth": "Instead of hardcoding a Lambda function version in API Gateway, you point an API Gateway stage variable to a Lambda function alias, allowing you to switch or promote deployments across dev, test, stage, and prod by updating the stage variable value."
   },
   {
-    "question": "What is the Sustainability pillar in the AWS Well-Architected Framework?",
-    "ground_truth": "The Sustainability pillar focuses on minimising the environmental impact of running cloud workloads, including increasing resource utilisation and reducing the total resources needed."
+    "question": "How does canary release deployment work in Amazon API Gateway?",
+    "ground_truth": "In a canary release deployment, a new API version is deployed for testing alongside the existing production release on the same stage, and total API traffic is split randomly between the production release and the canary release according to a preconfigured ratio."
   },
   {
-    "question": "What are AWS Well-Architected Framework design principles for operational excellence?",
-    "ground_truth": "Operational excellence design principles include performing operations as code, making frequent small reversible changes, refining operations procedures frequently, anticipating failure, and learning from all operational failures."
+    "question": "Which AWS services are used in the serverless single-page application architecture pattern?",
+    "ground_truth": "In the serverless single-page application pattern, static content is stored in Amazon S3 and served via Amazon CloudFront with SSL/TLS from AWS Certificate Manager, API Gateway with a Lambda authorizer routes requests to AWS Lambda functions, and data is stored in Amazon DynamoDB with Amazon ElastiCache for caching and Amazon S3 for static objects."
   },
   {
-    "question": "What is an AWS Well-Architected Review?",
-    "ground_truth": "A Well-Architected Review is a structured conversation to identify and fix high-risk issues in a workload by comparing it against AWS architectural best practices using the Well-Architected Framework."
+    "question": "How does Amazon API Gateway improve API latency and protect against DDoS attacks across regions?",
+    "ground_truth": "Each Amazon API Gateway deployment includes an Amazon CloudFront distribution under the hood that routes client requests through Amazon's global network of edge locations, reducing latency and providing protection against Distributed Denial of Service (DDoS) attacks."
   },
   {
-    "question": "What is a High Risk Issue (HRI) in a Well-Architected Review?",
-    "ground_truth": "A High Risk Issue is an architectural concern identified during a Well-Architected Review that represents significant risk to the workload and should be addressed as a priority."
+    "question": "What is the difference between AWS SAM and AWS CDK for deploying serverless applications?",
+    "ground_truth": "AWS SAM provides a declarative syntax via SAM templates and a CLI for defining, testing, and deploying serverless resources, whereas AWS CDK is an imperative software development framework that lets developers define cloud infrastructure using standard programming languages and provision it via CloudFormation."
   },
   {
-    "question": "What is the recommended approach to identity management under the Security pillar?",
-    "ground_truth": "The Security pillar recommends implementing a strong identity foundation using least-privilege principles, enforcing separation of duties, centralising identity management, and eliminating long-term static credentials."
+    "question": "Which serverless data storage options are recommended for key-value workloads versus time-series IoT workloads?",
+    "ground_truth": "Amazon DynamoDB is recommended as a serverless key-value and document database offering single-digit millisecond performance, while Amazon Timestream is recommended as a serverless time-series database for IoT and operational telemetry."
   },
   {
     "question": "What programming language was the Python programming language named after?",

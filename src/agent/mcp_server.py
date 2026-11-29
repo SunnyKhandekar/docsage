@@ -55,7 +55,7 @@ def search_documentation(query: str, top_k: int = 5) -> str:
         {
             "text": c["text"],
             "source_doc": c.get("source_doc", ""),
-            "page_num": c.get("page_num", 0),
+            "page_number": c.get("page_number", 0),
             "chunk_type": c.get("chunk_type", "text"),
         }
         for c in chunks

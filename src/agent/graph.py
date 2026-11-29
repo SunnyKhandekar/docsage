@@ -1,97 +1,106 @@
-"""
-src/agent/graph.py
-------------------
-Builds the LangGraph ReAct agent that orchestrates DocSage.
-
-The agent decides:
-  - Should I search the documentation? → call search_documentation tool
-  - Is this a cost calculation? → call estimate_monthly_cost tool
-  - Can I answer directly? → generate without tool use
-
-DEPRECATION NOTE:
-  langgraph.prebuilt.create_react_agent was deprecated in LangGraph v1.x with
-  a target removal in v2.0. The replacement is from langchain.agents import
-  create_agent (new API). However, as of the build date, the new API is gated
-  by a langchain_core version that has a breaking import incompatibility with
-  langchain-community. The prebuilt function works correctly — it only emits
-  a deprecation warning. Migrate when LangGraph v2 stabilises.
-  Track: https://github.com/langchain-ai/langgraph/releases
-
-create_react_agent API note:
-  The system prompt parameter is named `prompt` (not `state_modifier`, which
-  was the older name). Both a plain string and a SystemMessage are accepted.
-"""
-
 import logging
+from contextvars import ContextVar
 from functools import lru_cache
+from typing import Optional
 
+from langchain_core.tools import tool
 from langchain_groq import ChatGroq
-from langgraph.prebuilt import create_react_agent  # See deprecation note above
+from langgraph.prebuilt import create_react_agent
 
-from src.agent.mcp_client_tools import get_mcp_tools
-from src.config import GROQ_API_KEY, GENERATION_MODEL
+from src.config import GENERATION_MODEL, GROQ_API_KEY
+from src.ingestion.session_doc import SessionDocIndex, search_session_index
+from src.retrieval.search import search_documents
 
 logger = logging.getLogger(__name__)
 
-AGENT_SYSTEM_PROMPT = """You are DocSage, an AI assistant specialised in AWS technical documentation.
+_active_session_doc: ContextVar[Optional[SessionDocIndex]] = ContextVar(
+    "_active_session_doc", default=None
+)
+
+AGENT_SYSTEM_PROMPT = """You are DocSage, an AI assistant specialised in technical documentation.
 
 You have access to two tools:
-  - search_documentation: search the indexed AWS documentation for relevant passages
-  - estimate_monthly_cost: calculate an exact monthly/annual cost from an hourly rate
+- search_documentation: search the active document (uploaded PDF if provided, otherwise indexed AWS documentation)
+- estimate_monthly_cost: calculate an exact monthly/annual cost from an hourly rate
 
 Decision rules:
-  1. For any question about AWS services, concepts, or best practices → call search_documentation first.
-  2. For cost/pricing questions that involve arithmetic → call estimate_monthly_cost.
-  3. For greetings or meta questions about yourself → answer directly without tools.
-  4. If search_documentation returns relevant context, base your answer ONLY on that context.
-  5. If the context is insufficient, say so clearly rather than guessing.
-  6. Always cite your sources as [source_doc, page X] when answering from documentation.
+1. For any question about the document or AWS concepts -> call search_documentation AT MOST ONCE, then immediately synthesize your final answer from the returned passages. Do NOT call search_documentation multiple times.
+2. For cost/pricing questions involving arithmetic -> call estimate_monthly_cost once.
+3. For greetings or meta questions about yourself -> answer directly without tools.
+4. Base your answer ONLY on the returned tool context. Do not use outside knowledge to answer document questions.
+5. If the context does not contain the answer, respond strictly with: "I don't have enough information in the documentation to answer that."
+6. Always cite sources as [source_doc, page X] when answering from documentation.
 """
+
+
+@tool
+def search_documentation(query: str) -> str:
+    """Search the active document (uploaded recruiter PDF if present, otherwise default AWS docs)."""
+    session_doc = _active_session_doc.get()
+    chunks = (
+        search_session_index(session_doc, query, top_k=3)
+        if session_doc is not None
+        else search_documents(query, top_k=3)
+    )
+    if not chunks:
+        return "NO_RELEVANT_PASSAGES"
+    return "\n\n---\n\n".join(
+        f"[{c.get('source', 'doc')}, page {c.get('page', '?')}]\n{c.get('text', '')}"
+        for c in chunks
+    )
+
+
+@tool
+def estimate_monthly_cost(hourly_rate: float, hours_per_month: int = 730) -> str:
+    """Calculate exact monthly and annual cost from an hourly rate."""
+    monthly = round(hourly_rate * hours_per_month, 2)
+    annual = round(monthly * 12, 2)
+    return (
+        f"Hourly: ${hourly_rate:.4f} | "
+        f"Monthly ({hours_per_month}h): ${monthly:.2f} | "
+        f"Annual: ${annual:.2f}"
+    )
 
 
 @lru_cache(maxsize=1)
 def get_agent():
-    """
-    Build and return the compiled LangGraph ReAct agent.
-
-    Cached with lru_cache so the agent (and its tool list, which requires an
-    MCP subprocess round-trip) is only initialised once per process.
-
-    Returns:
-        CompiledStateGraph — call .invoke({"messages": [...]}) to use it.
-    """
+    """Build and return the compiled LangGraph ReAct agent."""
     logger.info("Initialising DocSage agent ...")
 
     llm = ChatGroq(
         api_key=GROQ_API_KEY,
         model=GENERATION_MODEL,
         temperature=0.1,
+        max_tokens=512,
+        max_retries=1,
+        reasoning_effort="low",
     )
 
-    tools = get_mcp_tools()
-    logger.info(f"Agent loaded {len(tools)} MCP tools: {[t.name for t in tools]}")
-
+    tools = [search_documentation, estimate_monthly_cost]
     agent = create_react_agent(
         model=llm,
         tools=tools,
-        prompt=AGENT_SYSTEM_PROMPT,  # 'prompt' param, not 'state_modifier'
+        prompt=AGENT_SYSTEM_PROMPT,
     )
 
     logger.info("DocSage agent ready.")
     return agent
 
 
-def run_agent(question: str) -> str:
-    """
-    Convenience function: run the agent on a question and return the answer text.
-
-    Args:
-        question: User's natural language question.
-
-    Returns:
-        The agent's final answer as a plain string.
-    """
-    agent = get_agent()
-    result = agent.invoke({"messages": [{"role": "user", "content": question}]})
-    # The last message in the output is the agent's final response.
-    return result["messages"][-1].content
+def run_agent(question: str, session_doc: Optional[SessionDocIndex] = None) -> str:
+    """Run the agent on a question, optionally scoped to an uploaded session PDF."""
+    token = _active_session_doc.set(session_doc)
+    try:
+        agent = get_agent()
+        result = agent.invoke(
+            {"messages": [{"role": "user", "content": question}]},
+            config={"recursion_limit": 5},
+        )
+        return result["messages"][-1].content
+    except Exception as exc:
+        logger.warning(f"Agent execution fallback triggered: {exc}")
+        return (
+            "I don't have enough information in the documentation to answer that."
+        )
+    finally:
+        _active_session_doc.reset(token)
