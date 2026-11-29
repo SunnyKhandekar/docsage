@@ -32,33 +32,42 @@ LIGHT_CSS = """
         color: #0F172A !important;
     }
 
-    /* Frameless bold '+' trigger: black in Light mode */
+    /* Frameless bold '+' only: black in Light mode */
+    [data-testid="stPopover"] {
+        display: inline-flex !important;
+        align-items: center !important;
+    }
     [data-testid="stPopover"] > button,
     [data-testid="stPopover"] > button:hover,
     [data-testid="stPopover"] > button:focus,
-    [data-testid="stPopover"] > button:active {
-        background: transparent !important;
+    [data-testid="stPopover"] > button:active,
+    [data-testid="stPopover"] > button[aria-expanded="true"] {
+        background: none !important;
         background-color: transparent !important;
         border: none !important;
+        outline: none !important;
         box-shadow: none !important;
-        padding: 0.1rem 0.25rem !important;
-        min-height: unset !important;
+        padding: 0 4px !important;
+        margin: 0 !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
         width: auto !important;
+        height: auto !important;
         color: #0F172A !important;
-        font-weight: 800 !important;
-        font-size: 1.5rem !important;
+        font-weight: 900 !important;
+        font-size: 1.65rem !important;
         line-height: 1 !important;
     }
-    [data-testid="stPopover"] > button span,
+    [data-testid="stPopover"] > button *,
     [data-testid="stPopover"] > button p,
+    [data-testid="stPopover"] > button span,
     [data-testid="stPopover"] > button div {
         color: #0F172A !important;
-        font-weight: 800 !important;
-        font-size: 1.5rem !important;
+        font-weight: 900 !important;
+        font-size: 1.65rem !important;
         line-height: 1 !important;
     }
-    [data-testid="stPopover"] > button svg[data-testid="stIconMaterial"],
-    [data-testid="stPopover"] > button > div > svg:last-child {
+    [data-testid="stPopover"] > button svg {
         display: none !important;
     }
     [data-testid="stPopoverBody"] {
@@ -134,33 +143,42 @@ DARK_CSS = """
         color: #F8FAFC !important;
     }
 
-    /* Frameless bold '+' trigger: white in Dark mode */
+    /* Frameless bold '+' only: white in Dark mode */
+    [data-testid="stPopover"] {
+        display: inline-flex !important;
+        align-items: center !important;
+    }
     [data-testid="stPopover"] > button,
     [data-testid="stPopover"] > button:hover,
     [data-testid="stPopover"] > button:focus,
-    [data-testid="stPopover"] > button:active {
-        background: transparent !important;
+    [data-testid="stPopover"] > button:active,
+    [data-testid="stPopover"] > button[aria-expanded="true"] {
+        background: none !important;
         background-color: transparent !important;
         border: none !important;
+        outline: none !important;
         box-shadow: none !important;
-        padding: 0.1rem 0.25rem !important;
-        min-height: unset !important;
+        padding: 0 4px !important;
+        margin: 0 !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
         width: auto !important;
-        color: #F8FAFC !important;
-        font-weight: 800 !important;
-        font-size: 1.5rem !important;
+        height: auto !important;
+        color: #FFFFFF !important;
+        font-weight: 900 !important;
+        font-size: 1.65rem !important;
         line-height: 1 !important;
     }
-    [data-testid="stPopover"] > button span,
+    [data-testid="stPopover"] > button *,
     [data-testid="stPopover"] > button p,
+    [data-testid="stPopover"] > button span,
     [data-testid="stPopover"] > button div {
-        color: #F8FAFC !important;
-        font-weight: 800 !important;
-        font-size: 1.5rem !important;
+        color: #FFFFFF !important;
+        font-weight: 900 !important;
+        font-size: 1.65rem !important;
         line-height: 1 !important;
     }
-    [data-testid="stPopover"] > button svg[data-testid="stIconMaterial"],
-    [data-testid="stPopover"] > button > div > svg:last-child {
+    [data-testid="stPopover"] > button svg {
         display: none !important;
     }
     [data-testid="stPopoverBody"] {

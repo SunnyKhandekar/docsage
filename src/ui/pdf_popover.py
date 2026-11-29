@@ -13,17 +13,21 @@ def render_pdf_popover_bar(
     key_prefix: str = "chat_pdf_popover",
 ) -> None:
     """
-    Renders a compact '+' popover right next to the chat input flow so users
-    can upload PDFs or reset to default AWS docs without scrolling back to
-    the top of long responses.
+    Renders a frameless bold '+' trigger right beside/above the chat input box
+    so users can upload PDFs or reset to default AWS docs without scrolling up.
     """
     error_key = f"{key_prefix}_error"
     status_key = f"{key_prefix}_status"
 
-    col_plus, col_info, col_reset = st.columns([0.07, 0.71, 0.22], vertical_alignment="center")
+    if active_label:
+        col_plus, col_info, col_reset = st.columns([0.08, 0.68, 0.24], vertical_alignment="center")
+    else:
+        col_plus, col_spacer = st.columns([0.08, 0.92], vertical_alignment="center")
+        col_info = None
+        col_reset = None
 
     with col_plus:
-        with st.popover("**+**", help="Upload PDF(s) or reset to AWS docs"):
+        with st.popover("+", help="Upload PDF(s) or reset to AWS docs"):
             st.markdown("**Try Your Own PDFs**")
             st.caption(
                 f"Upload PDF(s) (≤ {MAX_PDF_PAGES} pages & "
@@ -58,14 +62,12 @@ def render_pdf_popover_bar(
             if st.session_state.get(error_key):
                 st.error(st.session_state[error_key])
 
-    with col_info:
-        if active_label:
+    if col_info is not None and active_label:
+        with col_info:
             st.caption(f"Scoped to **{active_label}** (uploaded PDFs only)")
-        else:
-            st.caption("Default AWS docs · Click **+** to upload PDFs")
 
-    with col_reset:
-        if active_label:
+    if col_reset is not None and active_label:
+        with col_reset:
             if st.button("Reset AWS", key=f"{key_prefix}_reset_btn", use_container_width=True):
                 st.session_state[error_key] = None
                 st.session_state[status_key] = None
