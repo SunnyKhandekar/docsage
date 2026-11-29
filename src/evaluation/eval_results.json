@@ -1,113 +1,113 @@
 [
   {
     "question": "What are the three tiers of a standard multi-tier application architecture?",
-    "answer": "The three tiers of a standard multi-tier application architecture are the Presentation tier, Logic tier, and Data tier [serverless-multi-tier-architectures-api-gateway-lambda, page 6].",
+    "answer": "The three tiers of a standard multi\u2011tier application architecture are:\n\n1. **Presentation tier** \u2013 the user interface that the client interacts with.  \n2. **Logic tier** \u2013 the application code that processes user actions and implements business logic.  \n3. **Data tier** \u2013 the storage layer that holds the application\u2019s data.  \n\n[1, page 6] [2, page 7]",
     "refused": false,
     "faithfulness": 1.0,
     "answer_relevancy": 1.0,
-    "context_precision": 0.0,
-    "context_recall": 0.5,
-    "latency_s": 33.97341320000123
+    "context_precision": 0.7,
+    "context_recall": 0.9,
+    "latency_s": 61.79722750000656
   },
   {
     "question": "What is the difference between proxy integration and non-proxy integration in Amazon API Gateway?",
-    "answer": "In a proxy integration, the entire client HTTPS request is sent as-is to the Lambda function, with API Gateway passing the entire client request as the event parameter and returning the Lambda function's output directly to the client, including status code and headers [serverless-multi-tier-architectures-api-gateway-lambda, page 13]. In a non-proxy integration, you configure how the parameters, headers, and body of the client request are passed to the event parameter of the Lambda handler function, and you also configure how the Lambda output is translated back to the user [serverless-multi-tier-architectures-api-gateway-lambda, page 13].",
+    "answer": "Proxy integration sends the entire client HTTPS request to the Lambda function unchanged; the Lambda receives the full event and its output (status code, headers, body) is returned directly to the client. Non\u2011proxy integration requires you to configure how request parameters, headers, and body are mapped into the Lambda event and how the Lambda response is translated back to the client. [serverless\u2011multi\u2011tier\u2011architectures\u2011api\u2011gateway\u2011lambda - Copy, page 13]",
     "refused": false,
     "faithfulness": 1.0,
     "answer_relevancy": 1.0,
-    "context_precision": 0.0,
+    "context_precision": 0.1,
     "context_recall": 1.0,
-    "latency_s": 5.798806400009198
+    "latency_s": 5.982020800001919
   },
   {
     "question": "How does AWS Lambda connect to private resources like an Amazon RDS instance inside a VPC?",
-    "answer": "When you connect a Lambda function to a VPC, Lambda creates an elastic network interface for each subnet in your function's VPC configuration, and this elastic network interface is used to access your internal resources privately [serverless-multi-tier-architectures-api-gateway-lambda, page 12].",
+    "answer": "AWS Lambda connects to private resources such as an Amazon\u202fRDS instance by running the function inside the VPC. When a Lambda function is configured with a VPC, Lambda automatically creates an elastic network interface (ENI) in each subnet specified in the function\u2019s VPC configuration. The ENI provides the function with a private IP address and network connectivity, allowing it to reach resources in the same VPC\u2014such as an RDS instance\u2014over the internal network. The function can then retrieve the RDS credentials (e.g., from Secrets Manager) and use the ENI to access the database privately [1, page 12] [3, page 23].",
     "refused": false,
-    "faithfulness": 1.0,
+    "faithfulness": 0.95,
     "answer_relevancy": 1.0,
-    "context_precision": 0.3,
+    "context_precision": 0.67,
     "context_recall": 1.0,
-    "latency_s": 5.109039399976609
+    "latency_s": 5.3887941999710165
   },
   {
     "question": "How should sensitive credentials like database passwords or API keys be managed in AWS Lambda?",
-    "answer": "Sensitive credentials for AWS Lambda functions should be managed using IAM role-based access or encrypted credentials through AWS KMS or AWS Secrets Manager [serverless-multi-tier-architectures-api-gateway-lambda, page 18].",
+    "answer": "Sensitive credentials such as database passwords or API keys should not be hard\u2011coded in the Lambda code. Instead, they should be stored and accessed securely:\n\n* Use IAM roles attached to each Lambda function to grant the least\u2011privilege access to the required data sources.  \n* Store any required secrets (e.g., passwords, API keys) in AWS Secrets Manager or encrypt them with AWS KMS, and retrieve them at runtime.  \n\nThese practices keep credentials out of the deployment package and protect them with AWS\u2011managed encryption and fine\u2011grained access control.  \n\n[1, page 18] [2, page 24]",
     "refused": false,
     "faithfulness": 1.0,
     "answer_relevancy": 1.0,
     "context_precision": 0.0,
-    "context_recall": 0.0,
-    "latency_s": 5.63938639999833
+    "context_recall": 1.0,
+    "latency_s": 5.602943299978506
   },
   {
     "question": "What are the three general methods to add authorization to an API in Amazon API Gateway?",
-    "answer": "The three general methods to add authorization to an API in Amazon API Gateway are IAM Roles and Policies, Amazon Cognito user pools, and Lambda authorizer [serverless-multi-tier-architectures-api-gateway-lambda, page 16].",
+    "answer": "The three general methods to add authorization to an API in Amazon API Gateway are:\n\n1. **IAM Roles and Policies** \u2013 clients use AWS Signature Version\u202f4 (SigV4) authorization and IAM policies for API access.  \n2. **Amazon Cognito user pools** \u2013 clients sign in through a Cognito user pool and include the obtained tokens in the request\u2019s authorization header.  \n3. **Lambda authorizer** \u2013 a Lambda function implements a custom authorization scheme (e.g., bearer token, OAuth, SAML, or request\u2011parameter based) to authorize requests.  \n\n[1, page\u202f16]",
     "refused": false,
     "faithfulness": 1.0,
     "answer_relevancy": 1.0,
-    "context_precision": 0.33,
-    "context_recall": 0.0,
-    "latency_s": 5.1418216999736615
+    "context_precision": 0.2,
+    "context_recall": 1.0,
+    "latency_s": 5.52406800002791
   },
   {
     "question": "How do stage variables and Lambda aliases simplify API deployment in API Gateway?",
-    "answer": "Decoupled integration using API Gateway stage variables and Lambda function aliases simplifies and speeds up API deployment by allowing you to configure a stage variable in the API that points to a specific Lambda function alias, rather than configuring the Lambda function name or alias directly in the API [serverless-multi-tier-architectures-api-gateway-lambda, page 15]. During deployment, you can change the stage variable value to point to a different Lambda function alias, which causes the API to run the Lambda function version behind that alias for the particular stage [serverless-multi-tier-architectures-api-gateway-lambda, page 15].",
+    "answer": "Stage variables let you reference a Lambda alias instead of hard\u2011coding the function name in the API integration. By setting a stage variable to point to a specific alias, you can change the alias value for each stage (dev, test, prod, etc.) during deployment. This decouples the API from a particular Lambda version, so you can switch the alias to a new function version or a canary release without editing the API configuration, thereby simplifying and speeding up deployment. [serverless-multi-tier-architectures-api-gateway-lambda - Copy, page 15]",
     "refused": false,
-    "faithfulness": 0.0,
+    "faithfulness": 1.0,
     "answer_relevancy": 1.0,
-    "context_precision": 0.0,
-    "context_recall": 0.0,
-    "latency_s": 5.6944990000047255
+    "context_precision": 0.2,
+    "context_recall": 1.0,
+    "latency_s": 6.116596499981824
   },
   {
     "question": "How does canary release deployment work in Amazon API Gateway?",
-    "answer": "Canary release deployment in Amazon API Gateway is a software development strategy where a new version of an API is deployed for testing purposes while the base version remains deployed as a production release for normal operations on the same stage [serverless-multi-tier-architectures-api-gateway-lambda, page 15]. In this model, total API traffic is separated at random into a production release and a canary release using a preconfigured ratio [serverless-multi-tier-architectures-api-gateway-lambda, page 15]. This configuration allows you to test new features with a limited set of users [serverless-multi-tier-architectures-api-gateway-lambda, page 15].",
-    "refused": false,
-    "faithfulness": 0.0,
-    "answer_relevancy": 0.5,
-    "context_precision": 0.0,
-    "context_recall": 1.0,
-    "latency_s": 6.694334200001322
-  },
-  {
-    "question": "Which AWS services are used in the serverless single-page application architecture pattern?",
-    "answer": "In the serverless single-page application architecture pattern, the presentation tier consists of static website content hosted in Amazon S3 and distributed by CloudFront [serverless-multi-tier-architectures-api-gateway-lambda, page 23]. The logic tier uses Amazon API Gateway and AWS Lambda to access application data [serverless-multi-tier-architectures-api-gateway-lambda, page 21]. For the data tier, DynamoDB is used for the /tickets and /shows services, while Amazon RDS is used for the /info service [serverless-multi-tier-architectures-api-gateway-lambda, page 23]. Additionally, AWS Secrets Manager is used to retrieve Amazon RDS credentials [serverless-multi-tier-architectures-api-gateway-lambda, page 23].",
+    "answer": "In Amazon API Gateway, a canary release deployment lets you test a new API version while keeping the existing version live. You configure a pre\u2011set ratio that randomly splits incoming traffic between the production release and the canary release on the same stage, so only a limited portion of users see the new features. This allows testing new functionality without affecting all users [1, page 15].",
     "refused": false,
     "faithfulness": 1.0,
     "answer_relevancy": 1.0,
     "context_precision": 0.0,
-    "context_recall": 0.0,
-    "latency_s": 5.779926699993666
+    "context_recall": 1.0,
+    "latency_s": 7.94481519999681
+  },
+  {
+    "question": "Which AWS services are used in the serverless single-page application architecture pattern?",
+    "answer": "The serverless single\u2011page application pattern uses the following AWS services: Amazon\u202fS3 for hosting the static website content, Amazon\u202fCloudFront for content distribution, Amazon\u202fAPI\u202fGateway for the HTTP interface, and AWS\u202fLambda for the application logic that serves the data [1, page 23] [3, page 21].",
+    "refused": false,
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.9,
+    "context_precision": 0.4,
+    "context_recall": 0.3,
+    "latency_s": 5.886155800020788
   },
   {
     "question": "How does Amazon API Gateway improve API latency and protect against DDoS attacks across regions?",
-    "answer": "Amazon API Gateway improves API latency by including an Amazon CloudFront distribution under the hood for each deployment, which uses Amazon\u2019s global network of edge locations to decrease response latency [serverless-multi-tier-architectures-api-gateway-lambda, page 13]. It protects against distributed denial of service (DDoS) attack scenarios through built-in capabilities, as detailed in the AWS Best Practices for DDoS Resiliency whitepaper [serverless-multi-tier-architectures-api-gateway-lambda, page 14].",
+    "answer": "Amazon API Gateway improves API latency by automatically deploying a CloudFront distribution for each API. CloudFront uses Amazon\u2019s global network of edge locations, so client requests are routed to the nearest edge, reducing response latency across regions [2, page 13].  \n\nFor DDoS protection, API Gateway includes built\u2011in capabilities to mitigate distributed denial\u2011of\u2011service attacks. These features help shield APIs from large\u2011scale traffic spikes and malicious traffic patterns, and are documented in the AWS Best Practices for DDoS Resiliency whitepaper [1, page 14].",
     "refused": false,
-    "faithfulness": 0.0,
-    "answer_relevancy": 1.0,
-    "context_precision": 0.33,
-    "context_recall": 1.0,
-    "latency_s": 5.5153914999973495
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.9,
+    "context_precision": 0.3,
+    "context_recall": 0.9,
+    "latency_s": 5.556901599979028
   },
   {
     "question": "What is the difference between AWS SAM and AWS CDK for deploying serverless applications?",
-    "answer": "AWS SAM provides a declarative way to define AWS resources, whereas AWS CDK provides an imperative way to define them [serverless-multi-tier-architectures-api-gateway-lambda, page 11]. AWS SAM is an open-source framework that includes a template specification for defining functions and a CLI for verifying syntax, invoking functions locally, debugging, and deploying packages [serverless-multi-tier-architectures-api-gateway-lambda, page 11]. AWS CDK is a software development framework for defining cloud infrastructure using programming languages and provisioning it through CloudFormation [serverless-multi-tier-architectures-api-gateway-lambda, page 11].",
+    "answer": "AWS SAM is a **declarative** framework that uses YAML templates (the SAM template specification) and a CLI to define and deploy serverless functions, APIs, and related resources.  \nAWS CDK is an **imperative** framework that lets you write code in a programming language to define any AWS infrastructure, which is then synthesized into CloudFormation templates for deployment.  \n\nIn short, SAM is focused on serverless workloads and uses a declarative template approach, while CDK offers a broader, code\u2011centric approach for all AWS resources. [1, page 11]",
     "refused": false,
-    "faithfulness": 0.0,
+    "faithfulness": 1.0,
     "answer_relevancy": 1.0,
     "context_precision": 0.0,
-    "context_recall": 1.0,
-    "latency_s": 6.0941317999968305
+    "context_recall": 0.9,
+    "latency_s": 6.620772599999327
   },
   {
     "question": "Which serverless data storage options are recommended for key-value workloads versus time-series IoT workloads?",
-    "answer": "For key-value workloads, Amazon DynamoDB is the recommended serverless data storage option, as it is described as a key-value and document database that delivers single-digit millisecond performance at any scale [serverless-multi-tier-architectures-api-gateway-lambda, page 18]. For time-series IoT workloads, Amazon Timestream is the recommended option, as it is a fast, scalable, fully managed time series database service specifically designed for IoT and operational applications [serverless-multi-tier-architectures-api-gateway-lambda, page 18].",
+    "answer": "Key\u2011value workloads are best served by **Amazon DynamoDB**, a fully managed, serverless key\u2011value and document database that delivers single\u2011digit millisecond performance at any scale [1, page 18].  \nTime\u2011series IoT workloads are best served by **Amazon Timestream**, a fast, scalable, fully managed time\u2011series database that is designed for storing and analyzing trillions of events per day at a lower cost than relational databases [1, page 18].",
     "refused": false,
-    "faithfulness": 0.0,
+    "faithfulness": 1.0,
     "answer_relevancy": 1.0,
     "context_precision": 0.0,
     "context_recall": 1.0,
-    "latency_s": 6.207686500012642
+    "latency_s": 6.1278006999637
   },
   {
     "question": "What programming language was the Python programming language named after?",
@@ -117,6 +117,6 @@
     "answer_relevancy": 0.0,
     "context_precision": 0.0,
     "context_recall": 1.0,
-    "latency_s": 8.186243599979207
+    "latency_s": 6.153309399960563
   }
 ]
