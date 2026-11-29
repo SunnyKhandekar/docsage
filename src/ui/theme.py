@@ -31,51 +31,11 @@ LIGHT_CSS = """
     [data-testid="stChatInput"] button {
         color: #0F172A !important;
     }
-
-    /* Frameless bold '+' only: black in Light mode */
-    [data-testid="stPopover"] {
-        display: inline-flex !important;
-        align-items: center !important;
-    }
-    [data-testid="stPopover"] > button,
-    [data-testid="stPopover"] > button:hover,
-    [data-testid="stPopover"] > button:focus,
-    [data-testid="stPopover"] > button:active,
-    [data-testid="stPopover"] > button[aria-expanded="true"] {
-        background: none !important;
-        background-color: transparent !important;
-        border: none !important;
-        outline: none !important;
-        box-shadow: none !important;
-        padding: 0 4px !important;
-        margin: 0 !important;
-        min-width: 0 !important;
-        min-height: 0 !important;
-        width: auto !important;
-        height: auto !important;
-        color: #0F172A !important;
-        font-weight: 900 !important;
-        font-size: 1.65rem !important;
-        line-height: 1 !important;
-    }
-    [data-testid="stPopover"] > button *,
-    [data-testid="stPopover"] > button p,
-    [data-testid="stPopover"] > button span,
-    [data-testid="stPopover"] > button div {
-        color: #0F172A !important;
-        font-weight: 900 !important;
-        font-size: 1.65rem !important;
-        line-height: 1 !important;
-    }
-    [data-testid="stPopover"] > button svg {
-        display: none !important;
-    }
     [data-testid="stPopoverBody"] {
         background-color: #FFFFFF !important;
         color: #0F172A !important;
         border: 1px solid #CBD5E1 !important;
     }
-
     [data-testid="stFileUploaderDropzone"] {
         background-color: #F1F5F9 !important;
         border: 1px dashed #94A3B8 !important;
@@ -142,51 +102,11 @@ DARK_CSS = """
     [data-testid="stChatInput"] button {
         color: #F8FAFC !important;
     }
-
-    /* Frameless bold '+' only: white in Dark mode */
-    [data-testid="stPopover"] {
-        display: inline-flex !important;
-        align-items: center !important;
-    }
-    [data-testid="stPopover"] > button,
-    [data-testid="stPopover"] > button:hover,
-    [data-testid="stPopover"] > button:focus,
-    [data-testid="stPopover"] > button:active,
-    [data-testid="stPopover"] > button[aria-expanded="true"] {
-        background: none !important;
-        background-color: transparent !important;
-        border: none !important;
-        outline: none !important;
-        box-shadow: none !important;
-        padding: 0 4px !important;
-        margin: 0 !important;
-        min-width: 0 !important;
-        min-height: 0 !important;
-        width: auto !important;
-        height: auto !important;
-        color: #FFFFFF !important;
-        font-weight: 900 !important;
-        font-size: 1.65rem !important;
-        line-height: 1 !important;
-    }
-    [data-testid="stPopover"] > button *,
-    [data-testid="stPopover"] > button p,
-    [data-testid="stPopover"] > button span,
-    [data-testid="stPopover"] > button div {
-        color: #FFFFFF !important;
-        font-weight: 900 !important;
-        font-size: 1.65rem !important;
-        line-height: 1 !important;
-    }
-    [data-testid="stPopover"] > button svg {
-        display: none !important;
-    }
     [data-testid="stPopoverBody"] {
         background-color: #161B22 !important;
         color: #F8FAFC !important;
         border: 1px solid #484F58 !important;
     }
-
     [data-testid="stFileUploaderDropzone"] {
         background-color: #161B22 !important;
         border: 1px dashed #484F58 !important;

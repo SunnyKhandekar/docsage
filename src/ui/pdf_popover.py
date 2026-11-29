@@ -13,21 +13,21 @@ def render_pdf_popover_bar(
     key_prefix: str = "chat_pdf_popover",
 ) -> None:
     """
-    Renders a frameless bold '+' trigger right beside/above the chat input box
-    so users can upload PDFs or reset to default AWS docs without scrolling up.
+    Renders a clean '+' popover trigger right above the chat input box,
+    showing active PDF scope and a Reset button only when custom PDFs are active.
     """
     error_key = f"{key_prefix}_error"
     status_key = f"{key_prefix}_status"
 
     if active_label:
-        col_plus, col_info, col_reset = st.columns([0.08, 0.68, 0.24], vertical_alignment="center")
+        col_plus, col_info, col_reset = st.columns([0.10, 0.66, 0.24], vertical_alignment="center")
     else:
-        col_plus, col_spacer = st.columns([0.08, 0.92], vertical_alignment="center")
+        col_plus, col_spacer = st.columns([0.10, 0.90], vertical_alignment="center")
         col_info = None
         col_reset = None
 
     with col_plus:
-        with st.popover("+", help="Upload PDF(s) or reset to AWS docs"):
+        with st.popover("＋", help="Upload PDF(s) or reset to AWS docs"):
             st.markdown("**Try Your Own PDFs**")
             st.caption(
                 f"Upload PDF(s) (≤ {MAX_PDF_PAGES} pages & "
