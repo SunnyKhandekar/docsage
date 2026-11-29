@@ -30,12 +30,13 @@ if not os.environ.get("GROQ_API_KEY"):
 
 from src.generation.generate import REFUSAL_PHRASE, generate_answer
 from src.ingestion.session_doc import (
+    MAX_PDF_BYTES,
+    MAX_PDF_PAGES,
     SessionDocIndex,
     build_multi_session_index,
     search_session_index,
 )
 from src.retrieval.search import search_documents
-from src.ui.pdf_popover import render_pdf_popover_bar
 from src.ui.theme import apply_theme, render_theme_toggle
 
 logging.basicConfig(level=logging.WARNING)
@@ -46,9 +47,6 @@ st.set_page_config(
     layout="centered",
 )
 apply_theme()
-
-if "uploader_version" not in st.session_state:
-    st.session_state["uploader_version"] = 0
 
 
 @st.cache_resource
@@ -89,11 +87,14 @@ def _ingest_pdf_batch(file_tuples: List[Tuple[bytes, str]]) -> Optional[str]:
         digest.update(b"\x01")
     batch_hash = digest.hexdigest()
 
-    if st.session_state.get("uploaded_pdf_hash") == batch_hash and st.session_state.get("session_doc") is not None:
+    if (
+        st.session_state.get("uploaded_pdf_hash") == batch_hash
+        and st.session_state.get("session_doc") is not None
+    ):
         return None
 
     try:
-        with st.spinner("Indexing uploaded PDF(s) in memory..."):
+        with st.spinner("Indexing attached PDF(s) in memory..."):
             idx = build_multi_session_index(file_tuples)
         st.session_state["session_doc"] = idx
         st.session_state["uploaded_pdf_hash"] = batch_hash
@@ -106,7 +107,6 @@ def _ingest_pdf_batch(file_tuples: List[Tuple[bytes, str]]) -> Optional[str]:
 def _reset_to_aws_docs() -> None:
     st.session_state.pop("session_doc", None)
     st.session_state.pop("uploaded_pdf_hash", None)
-    st.session_state["uploader_version"] += 1
     st.session_state["messages"] = []
     st.rerun()
 
@@ -160,7 +160,10 @@ with header_left:
             "Answers only from these uploaded files and refuses outside topics."
         )
     else:
-        st.caption("Ask questions about AWS documentation. Sources and page numbers included.")
+        st.caption(
+            "Ask questions about AWS documentation or attach PDFs inside the chat box "
+            f"(≤ {MAX_PDF_PAGES}p & ≤ {MAX_PDF_BYTES // (1024 * 1024)} MB each)."
+        )
 
 with header_right:
     render_theme_toggle()
@@ -185,71 +188,90 @@ for msg in st.session_state.messages:
             st.caption(f"⏱ {msg['latency_ms']:.0f} ms")
 
 active_doc_for_input: SessionDocIndex | None = st.session_state.get("session_doc")
-
-render_pdf_popover_bar(
-    on_ingest=_ingest_pdf_batch,
-    on_reset=_reset_to_aws_docs,
-    active_label=active_doc_for_input.label if active_doc_for_input is not None else None,
-    key_prefix=f"chat_pdf_popover_{st.session_state['uploader_version']}",
-)
+if active_doc_for_input is not None:
+    scope_col, reset_col = st.columns([0.76, 0.24], vertical_alignment="center")
+    with scope_col:
+        st.caption(f"Active scope: **{active_doc_for_input.label}**")
+    with reset_col:
+        if st.button("Reset to AWS docs", use_container_width=True):
+            _reset_to_aws_docs()
 
 input_placeholder = (
-    f"Ask something from {active_doc_for_input.label}..."
+    f"Ask something from {active_doc_for_input.label} (or attach new PDFs)..."
     if active_doc_for_input is not None
-    else "Ask something about AWS..."
+    else "Ask about AWS or attach PDF(s)..."
 )
 
-if prompt := st.chat_input(input_placeholder):
-    st.session_state.messages.append({"role": "user", "content": prompt})
-    with st.chat_message("user"):
-        st.markdown(prompt)
+submission = st.chat_input(
+    input_placeholder,
+    accept_file="multiple",
+    file_type=["pdf"],
+)
 
-    session_doc: SessionDocIndex | None = st.session_state.get("session_doc")
+if submission:
+    attached_files = list(getattr(submission, "files", None) or [])
+    prompt_text = (getattr(submission, "text", "") or "").strip()
 
-    with st.chat_message("assistant"):
-        with st.spinner("Searching documentation..."):
-            start = time.perf_counter()
-            chunks = _retrieve_chunks(prompt, top_k=top_k, session_doc=session_doc)
+    if attached_files:
+        file_tuples = [(f.getvalue(), f.name) for f in attached_files]
+        ingest_err = _ingest_pdf_batch(file_tuples)
+        if ingest_err:
+            st.error(ingest_err)
+            st.stop()
+        if not prompt_text:
+            st.rerun()
 
-            if agent_mode:
-                run_agent_fn = _get_agent_runner()
-                answer_text = run_agent_fn(prompt, session_doc=session_doc)
-                sources = _format_sources(chunks)
-                refused = REFUSAL_PHRASE.lower() in answer_text.lower()
-            else:
-                if not chunks:
-                    answer_text = REFUSAL_PHRASE
-                    sources = []
-                    refused = True
+    if prompt_text:
+        st.session_state.messages.append({"role": "user", "content": prompt_text})
+        with st.chat_message("user"):
+            st.markdown(prompt_text)
+
+        session_doc: SessionDocIndex | None = st.session_state.get("session_doc")
+
+        with st.chat_message("assistant"):
+            with st.spinner("Searching documentation..."):
+                start = time.perf_counter()
+                chunks = _retrieve_chunks(prompt_text, top_k=top_k, session_doc=session_doc)
+
+                if agent_mode:
+                    run_agent_fn = _get_agent_runner()
+                    answer_text = run_agent_fn(prompt_text, session_doc=session_doc)
+                    sources = _format_sources(chunks)
+                    refused = REFUSAL_PHRASE.lower() in answer_text.lower()
                 else:
-                    result = generate_answer(prompt, chunks)
-                    answer_text = result["answer"]
-                    sources = result["sources"] or _format_sources(chunks)
-                    refused = bool(result["refused"])
+                    if not chunks:
+                        answer_text = REFUSAL_PHRASE
+                        sources = []
+                        refused = True
+                    else:
+                        result = generate_answer(prompt_text, chunks)
+                        answer_text = result["answer"]
+                        sources = result["sources"] or _format_sources(chunks)
+                        refused = bool(result["refused"])
 
-            elapsed_ms = (time.perf_counter() - start) * 1000
+                elapsed_ms = (time.perf_counter() - start) * 1000
 
-        if refused:
-            st.warning("⚠️ " + REFUSAL_PHRASE, icon="🚫")
-        else:
-            st.markdown(answer_text)
+            if refused:
+                st.warning("⚠️ " + REFUSAL_PHRASE, icon="🚫")
+            else:
+                st.markdown(answer_text)
 
-        if sources and not refused:
-            with st.expander(f"📎 Sources ({len(sources)})"):
-                for src in sources:
-                    st.markdown(f"- **{src['source_doc']}** — page {src['page_number']}")
+            if sources and not refused:
+                with st.expander(f"📎 Sources ({len(sources)})"):
+                    for src in sources:
+                        st.markdown(f"- **{src['source_doc']}** — page {src['page_number']}")
 
-        scope_label = session_doc.label if session_doc is not None else "AWS docs"
-        st.caption(
-            f"⏱ {elapsed_ms:.0f} ms · "
-            f"{'Agent mode' if agent_mode else 'Direct RAG'} · "
-            f"{scope_label} · top_k={top_k}"
-        )
+            scope_label = session_doc.label if session_doc is not None else "AWS docs"
+            st.caption(
+                f"⏱ {elapsed_ms:.0f} ms · "
+                f"{'Agent mode' if agent_mode else 'Direct RAG'} · "
+                f"{scope_label} · top_k={top_k}"
+            )
 
-    st.session_state.messages.append({
-        "role": "assistant",
-        "content": answer_text,
-        "sources": [] if refused else sources,
-        "refused": refused,
-        "latency_ms": elapsed_ms,
-    })
+        st.session_state.messages.append({
+            "role": "assistant",
+            "content": answer_text,
+            "sources": [] if refused else sources,
+            "refused": refused,
+            "latency_ms": elapsed_ms,
+        })
