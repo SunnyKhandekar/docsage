@@ -20,10 +20,10 @@ def render_pdf_popover_bar(
     error_key = f"{key_prefix}_error"
     status_key = f"{key_prefix}_status"
 
-    col_plus, col_info, col_reset = st.columns([0.11, 0.67, 0.22], vertical_alignment="center")
+    col_plus, col_info, col_reset = st.columns([0.07, 0.71, 0.22], vertical_alignment="center")
 
     with col_plus:
-        with st.popover("+", help="Upload PDF(s) or reset to AWS docs", use_container_width=True):
+        with st.popover("**+**", help="Upload PDF(s) or reset to AWS docs"):
             st.markdown("**Try Your Own PDFs**")
             st.caption(
                 f"Upload PDF(s) (≤ {MAX_PDF_PAGES} pages & "
