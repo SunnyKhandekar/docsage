@@ -112,10 +112,13 @@ def _reset_to_aws_docs() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Sidebar
+# Sidebar: Settings, Theme Toggle, Scope & Reset, About
 # ---------------------------------------------------------------------------
+active_session_doc: SessionDocIndex | None = st.session_state.get("session_doc")
+
 with st.sidebar:
     st.title("⚙️ Settings")
+    render_theme_toggle()
     agent_mode = st.toggle(
         "Agent Mode",
         value=False,
@@ -135,6 +138,13 @@ with st.sidebar:
 
     st.divider()
     st.markdown("**Mode:** " + ("🤖 Agent" if agent_mode else "📄 Direct RAG"))
+    if active_session_doc is not None:
+        st.caption(f"Scope: **{active_session_doc.label}**")
+        if st.button("Reset to AWS docs", use_container_width=True):
+            _reset_to_aws_docs()
+    else:
+        st.caption("Scope: **Default AWS docs**")
+
     st.divider()
     st.markdown(
         "**DocSage** answers questions strictly from the active documentation "
@@ -146,27 +156,20 @@ with st.sidebar:
     )
 
 # ---------------------------------------------------------------------------
-# Main Header: Title on left, Theme Toggle on top right
+# Main Header
 # ---------------------------------------------------------------------------
-active_session_doc: SessionDocIndex | None = st.session_state.get("session_doc")
-header_left, header_right = st.columns([6.0, 2.0], gap="medium", vertical_alignment="center")
-
-with header_left:
-    st.markdown("## 📚 DocSage")
-    if active_session_doc is not None:
-        st.caption(
-            f"Scoped strictly to **{active_session_doc.label}** "
-            f"({active_session_doc.total_pages}p, {len(active_session_doc.chunks)} chunks). "
-            "Answers only from these uploaded files and refuses outside topics."
-        )
-    else:
-        st.caption(
-            "Ask questions about AWS documentation or attach PDFs inside the chat box "
-            f"(≤ {MAX_PDF_PAGES}p & ≤ {MAX_PDF_BYTES // (1024 * 1024)} MB each)."
-        )
-
-with header_right:
-    render_theme_toggle()
+st.markdown("## 📚 DocSage")
+if active_session_doc is not None:
+    st.caption(
+        f"Scoped strictly to **{active_session_doc.label}** "
+        f"({active_session_doc.total_pages}p, {len(active_session_doc.chunks)} chunks). "
+        "Answers only from these uploaded files and refuses outside topics."
+    )
+else:
+    st.caption(
+        "Ask questions about AWS documentation or attach PDFs inside the chat box "
+        f"(≤ {MAX_PDF_PAGES}p & ≤ {MAX_PDF_BYTES // (1024 * 1024)} MB each)."
+    )
 
 # ---------------------------------------------------------------------------
 # Chat interface
@@ -187,18 +190,9 @@ for msg in st.session_state.messages:
         if msg.get("latency_ms"):
             st.caption(f"⏱ {msg['latency_ms']:.0f} ms")
 
-active_doc_for_input: SessionDocIndex | None = st.session_state.get("session_doc")
-if active_doc_for_input is not None:
-    scope_col, reset_col = st.columns([0.76, 0.24], vertical_alignment="center")
-    with scope_col:
-        st.caption(f"Active scope: **{active_doc_for_input.label}**")
-    with reset_col:
-        if st.button("Reset to AWS docs", use_container_width=True):
-            _reset_to_aws_docs()
-
 input_placeholder = (
-    f"Ask something from {active_doc_for_input.label} (or attach new PDFs)..."
-    if active_doc_for_input is not None
+    f"Ask something from {active_session_doc.label} (or attach new PDFs)..."
+    if active_session_doc is not None
     else "Ask about AWS or attach PDF(s)..."
 )
 
