@@ -4,7 +4,7 @@ DocSage is a multimodal RAG and tool-calling assistant for AWS architecture docu
 
 ## Live Demo
 
-**[Launch DocSage on Streamlit Community Cloud](https://docsage-xbhme6oh5664stmyvl8rur.streamlit.app)**[cite: 22]
+**[Launch DocSage on Streamlit Community Cloud](https://docsage-xbnme6oh5664stmyvl8rur.streamlit.app)**[cite: 22]
 
 ---
 

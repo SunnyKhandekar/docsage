@@ -152,7 +152,7 @@ with st.sidebar:
     )
     st.markdown(
         "Built with: Groq · LangGraph · Chroma · BM25 · Cross-Encoder\n\n"
-        "[Live Demo](https://docsage-xbhme6oh5664stmyvl8rur.streamlit.app)"
+        "[Live Demo](https://docsage-xbnme6oh5664stmyvl8rur.streamlit.app)"
     )
 
 # ---------------------------------------------------------------------------
