@@ -17,35 +17,35 @@ _active_session_doc: ContextVar[Optional[SessionDocIndex]] = ContextVar(
     "_active_session_doc", default=None
 )
 
-AGENT_SYSTEM_PROMPT = """You are DocSage, an AI assistant specialised in technical documentation.
+AGENT_SYSTEM_PROMPT = """You are DocSage, a precision AI assistant for active documentation (either user-uploaded PDFs or indexed AWS technical documentation).
 
 You have access to two tools:
-- search_documentation: search the active document (uploaded PDF if provided, otherwise indexed AWS documentation)
+- search_documentation: search the active document(s)
 - estimate_monthly_cost: calculate an exact monthly/annual cost from an hourly rate
 
 Decision rules:
-1. For any question about the document or AWS concepts -> call search_documentation AT MOST ONCE, then immediately synthesize your final answer from the returned passages. Do NOT call search_documentation multiple times.
+1. For any question about the active documents -> call search_documentation (up to 2 focused queries if comparing multiple topics/documents), then immediately synthesize your final answer from the returned passages.
 2. For cost/pricing questions involving arithmetic -> call estimate_monthly_cost once.
 3. For greetings or meta questions about yourself -> answer directly without tools.
 4. Base your answer ONLY on the returned tool context. Do not use outside knowledge to answer document questions.
-5. If the context does not contain the answer, respond strictly with: "I don't have enough information in the documentation to answer that."
+5. If the returned passages do not contain the answer, respond strictly with: "I don't have enough information in the documentation to answer that."
 6. Always cite sources as [source_doc, page X] when answering from documentation.
 """
 
 
 @tool
 def search_documentation(query: str) -> str:
-    """Search the active document (uploaded recruiter PDF if present, otherwise default AWS docs)."""
+    """Search the active document(s) (uploaded PDFs if present, otherwise default AWS docs)."""
     session_doc = _active_session_doc.get()
     chunks = (
-        search_session_index(session_doc, query, top_k=3)
+        search_session_index(session_doc, query, top_k=4)
         if session_doc is not None
-        else search_documents(query, top_k=3)
+        else search_documents(query, top_k=4)
     )
     if not chunks:
         return "NO_RELEVANT_PASSAGES"
     return "\n\n---\n\n".join(
-        f"[{c.get('source', 'doc')}, page {c.get('page', '?')}]\n{c.get('text', '')}"
+        f"[{c.get('source_doc') or c.get('source', 'doc')}, page {c.get('page_number', c.get('page', '?'))}]\n{c.get('text', '')}"
         for c in chunks
     )
 
@@ -71,7 +71,7 @@ def get_agent():
         api_key=GROQ_API_KEY,
         model=GENERATION_MODEL,
         temperature=0.1,
-        max_tokens=512,
+        max_tokens=768,
         max_retries=1,
         reasoning_effort="low",
     )
@@ -88,19 +88,17 @@ def get_agent():
 
 
 def run_agent(question: str, session_doc: Optional[SessionDocIndex] = None) -> str:
-    """Run the agent on a question, optionally scoped to an uploaded session PDF."""
+    """Run the agent on a question, optionally scoped to uploaded session PDFs."""
     token = _active_session_doc.set(session_doc)
     try:
         agent = get_agent()
         result = agent.invoke(
             {"messages": [{"role": "user", "content": question}]},
-            config={"recursion_limit": 5},
+            config={"recursion_limit": 8},
         )
-        return result["messages"][-1].content
+        return (result["messages"][-1].content or "").strip()
     except Exception as exc:
         logger.warning(f"Agent execution fallback triggered: {exc}")
-        return (
-            "I don't have enough information in the documentation to answer that."
-        )
+        return "I don't have enough information in the documentation to answer that."
     finally:
         _active_session_doc.reset(token)

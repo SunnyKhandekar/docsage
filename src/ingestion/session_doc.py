@@ -7,6 +7,7 @@ import numpy as np
 from rank_bm25 import BM25Okapi
 
 from src.embeddings.embed import embed_texts
+from src.retrieval.rerank import rerank
 
 MAX_PDF_BYTES = 15 * 1024 * 1024  # 15 MB per file guard
 MAX_PDF_PAGES = 15  # 15 pages per file guard
@@ -36,8 +37,8 @@ def _tokenize(text: str) -> List[str]:
 def _chunk_pages(
     pages: List[Tuple[int, str]],
     filename: str,
-    chunk_size: int = 700,
-    overlap: int = 120,
+    chunk_size: int = 900,
+    overlap: int = 180,
 ) -> List[Dict[str, Any]]:
     chunks: List[Dict[str, Any]] = []
     step = max(1, chunk_size - overlap)
@@ -49,11 +50,16 @@ def _chunk_pages(
             piece = cleaned[start : start + chunk_size].strip()
             if len(piece) < 40:
                 continue
+            chunk_id = f"{filename}_p{page_num}_c{idx}"
             chunks.append({
-                "id": f"{filename}_p{page_num}_c{idx}",
+                "id": chunk_id,
+                "chunk_id": chunk_id,
                 "text": piece,
                 "source": filename,
+                "source_doc": filename,
                 "page": page_num,
+                "page_number": page_num,
+                "chunk_type": "text",
             })
     return chunks
 
@@ -143,10 +149,14 @@ def search_session_index(
     for rank, doc_idx in enumerate(sparse_order):
         rrf[int(doc_idx)] = rrf.get(int(doc_idx), 0.0) + 1.0 / (k_rrf + rank + 1)
 
-    ranked_indices = sorted(rrf.keys(), key=lambda i: rrf[i], reverse=True)[:top_k]
-    results: List[Dict[str, Any]] = []
-    for idx in ranked_indices:
+    candidate_limit = min(len(index.chunks), max(top_k * 4, 12))
+    candidate_indices = sorted(rrf.keys(), key=lambda i: rrf[i], reverse=True)[:candidate_limit]
+
+    candidates: List[Dict[str, Any]] = []
+    for idx in candidate_indices:
         item = dict(index.chunks[idx])
-        item["score"] = round(float(rrf[idx]), 4)
-        results.append(item)
-    return results
+        item["rrf_score"] = round(float(rrf[idx]), 4)
+        item["score"] = item["rrf_score"]
+        candidates.append(item)
+
+    return rerank(query, candidates, top_k=top_k)

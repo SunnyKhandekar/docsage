@@ -31,25 +31,18 @@ LIGHT_CSS = """
     [data-testid="stChatInput"] button {
         color: #0F172A !important;
     }
-    [data-testid="stPopoverBody"] {
+    .stButton > button,
+    [data-testid="stBaseButton-secondary"] {
         background-color: #FFFFFF !important;
         color: #0F172A !important;
         border: 1px solid #CBD5E1 !important;
+        border-radius: 8px !important;
     }
-    [data-testid="stFileUploaderDropzone"] {
+    .stButton > button:hover,
+    [data-testid="stBaseButton-secondary"]:hover {
         background-color: #F1F5F9 !important;
-        border: 1px dashed #94A3B8 !important;
         color: #0F172A !important;
-        padding: 0.45rem 0.65rem !important;
-    }
-    [data-testid="stFileUploaderDropzone"] button {
-        background-color: #FFFFFF !important;
-        color: #0F172A !important;
-        border: 1px solid #CBD5E1 !important;
-    }
-    [data-testid="stFileUploader"] small,
-    [data-testid="stFileUploaderDropzone"] small {
-        display: none !important;
+        border-color: #94A3B8 !important;
     }
     [data-testid="stExpander"] details,
     [data-testid="stExpander"] summary {
@@ -102,25 +95,18 @@ DARK_CSS = """
     [data-testid="stChatInput"] button {
         color: #F8FAFC !important;
     }
-    [data-testid="stPopoverBody"] {
-        background-color: #161B22 !important;
-        color: #F8FAFC !important;
-        border: 1px solid #484F58 !important;
-    }
-    [data-testid="stFileUploaderDropzone"] {
-        background-color: #161B22 !important;
-        border: 1px dashed #484F58 !important;
-        color: #F8FAFC !important;
-        padding: 0.45rem 0.65rem !important;
-    }
-    [data-testid="stFileUploaderDropzone"] button {
+    .stButton > button,
+    [data-testid="stBaseButton-secondary"] {
         background-color: #21262D !important;
         color: #F8FAFC !important;
         border: 1px solid #484F58 !important;
+        border-radius: 8px !important;
     }
-    [data-testid="stFileUploader"] small,
-    [data-testid="stFileUploaderDropzone"] small {
-        display: none !important;
+    .stButton > button:hover,
+    [data-testid="stBaseButton-secondary"]:hover {
+        background-color: #30363D !important;
+        color: #FFFFFF !important;
+        border-color: #8B949E !important;
     }
     [data-testid="stExpander"] details,
     [data-testid="stExpander"] summary {
